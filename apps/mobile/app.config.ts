@@ -1,4 +1,4 @@
-import { ConfigContext, ExpoConfig } from 'expo/config'
+import type { ConfigContext, ExpoConfig } from 'expo/config'
 import 'tsx/cjs'
 
 const IS_DEV = process.env.APP_VARIANT === 'development'
