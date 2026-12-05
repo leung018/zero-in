@@ -10,12 +10,7 @@ Pod::Spec.new do |s|
   s.static_framework = true
 
   s.dependency 'ExpoModulesCore'
-  # Via SPM (not CocoaPods) so AppCheckCore/GTMSessionFetcher resolve once alongside
-  # RNFB's SPM Firebase SDK.
-  spm_dependency(s,
-                 url: 'https://github.com/google/GoogleSignIn-iOS.git',
-                 requirement: { kind: 'upToNextMajorVersion', minimumVersion: '10.1.0' },
-                 products: ['GoogleSignIn'])
+  s.dependency 'GoogleSignIn', '~> 10.1'
 
   # Swift/Objective-C compatibility
   s.pod_target_xcconfig = {
