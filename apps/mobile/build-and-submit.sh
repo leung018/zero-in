@@ -1,12 +1,5 @@
 set -euo pipefail
 
-# Only allow execution on main branch
-CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
-if [[ "$CURRENT_BRANCH" != "main" ]]; then
-  echo "❌ Script can only be run on the 'main' branch (current: $CURRENT_BRANCH)"
-  exit 1
-fi
-
 # Exit if there are uncommitted changes (including untracked files)
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "❌ Working directory has uncommitted changes. Please commit or stash them before running this script."
@@ -16,6 +9,7 @@ fi
 
 # Default config
 LOCAL_BUILD=false
+SKIP_BRANCH_CHECK=false
 PLATFORM=""
 OUTPUT_FILE=""
 
@@ -25,21 +19,31 @@ for arg in "$@"; do
     --local) 
       LOCAL_BUILD=true 
       ;;
+    --skip-branch-check)
+      SKIP_BRANCH_CHECK=true
+      ;;
     --platform=*)
       PLATFORM="${arg#*=}"
       ;;
     *)
       echo "❌ Unknown argument: $arg"
-      echo "Usage: $0 --platform=<android|ios> [--local]"
+      echo "Usage: $0 --platform=<android|ios> [--local] [--skip-branch-check]"
       exit 1
       ;;
   esac
 done
 
+# Only allow execution on main branch
+CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD)
+if [[ "$SKIP_BRANCH_CHECK" != true && "$CURRENT_BRANCH" != "main" ]]; then
+  echo "❌ Script can only be run on the 'main' branch (current: $CURRENT_BRANCH). Use --skip-branch-check to bypass."
+  exit 1
+fi
+
 # Validate platform argument
 if [[ -z "$PLATFORM" ]]; then
   echo "❌ Platform is required"
-  echo "Usage: $0 --platform=<android|ios> [--local]"
+  echo "Usage: $0 --platform=<android|ios> [--local] [--skip-branch-check]"
   exit 1
 fi
 
