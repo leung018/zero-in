@@ -56,9 +56,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   plugins: [
     'expo-router',
-    // RNFB's SPM install (default since v26) only ships dynamic frameworks, which
-    // clashes (duplicate symbols) with useFrameworks: 'static' below.
-    ['@react-native-firebase/app', { ios: { disableSPM: true } }],
+    '@react-native-firebase/app',
     '@react-native-firebase/auth',
     'expo-apple-authentication',
     [
@@ -77,7 +75,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       'expo-build-properties',
       {
         ios: {
-          useFrameworks: 'static',
+          useFrameworks: 'dynamic', // Required by RNFB v27+ (Firebase SDK 13 is SPM-only). See https://rnfirebase.io/ios-spm
           buildReactNativeFromSource: true // Fix similar error as described in https://github.com/expo/expo/issues/39607
         },
         android: {
