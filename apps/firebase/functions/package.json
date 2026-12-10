@@ -1,0 +1,19 @@
+{
+  "name": "@zero-in/functions",
+  "private": true,
+  "main": "dist/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@google-cloud/billing": "^6.3.0",
+    "firebase-admin": "^14.6.0",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

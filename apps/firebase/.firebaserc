@@ -1,5 +1,7 @@
 {
   "projects": {
-    "default": "zero-in-8211f"
+    "default": "zero-in-8211f",
+    "dev": "zero-in-8211f",
+    "prod": "zero-in-prod"
   }
 }
