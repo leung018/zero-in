@@ -1,0 +1,31 @@
+name: Deploy Functions
+description: Deploy Cloud Functions to a Firebase project
+inputs:
+  project-id:
+    description: Firebase project ID
+    required: true
+  gcp-sa-key:
+    description: Service account JSON key
+    required: true
+  simulate-deactivation:
+    description: SIMULATE_DEACTIVATION for the billing kill switch ('true' or 'false')
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: apps/firebase
+      env:
+        PROJECT_ID: ${{ inputs.project-id }}
+        GCP_SA_KEY: ${{ inputs.gcp-sa-key }}
+        SIMULATE_DEACTIVATION: ${{ inputs.simulate-deactivation }}
+      run: |
+        if [[ "$SIMULATE_DEACTIVATION" != "true" && "$SIMULATE_DEACTIVATION" != "false" ]]; then
+          echo "SIMULATE_DEACTIVATION must be 'true' or 'false', got '$SIMULATE_DEACTIVATION'" >&2
+          exit 1
+        fi
+        echo "SIMULATE_DEACTIVATION=$SIMULATE_DEACTIVATION" > functions/.env
+        trap 'rm -f "$RUNNER_TEMP/gcp-sa-key.json"' EXIT
+        echo "$GCP_SA_KEY" > "$RUNNER_TEMP/gcp-sa-key.json"
+        GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/gcp-sa-key.json" \
+          yarn dlx firebase-tools deploy --only functions --project "$PROJECT_ID" --non-interactive

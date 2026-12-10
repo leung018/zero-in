@@ -15,6 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: exit 0
+  deploy-dev-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 0
   extension-checks:
     runs-on: ubuntu-latest
     steps:
