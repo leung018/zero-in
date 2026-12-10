@@ -5,6 +5,7 @@
   "description": "Monorepo for the Zero-In project, including the browser extension and mobile app.",
   "workspaces": [
     "apps/*",
+    "apps/firebase/functions",
     "packages/*"
   ],
   "scripts": {
