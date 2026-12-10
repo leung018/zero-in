@@ -1,0 +1,32 @@
+name: Deploy to Development Functions
+on:
+  pull_request:
+    paths:
+      - 'apps/firebase/functions/**'
+      - 'apps/firebase/firebase.json'
+      - '.github/workflows/functions-dev.yml'
+      - '.github/actions/deploy-functions/**'
+  workflow_dispatch:
+jobs:
+  deploy-dev-functions:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/firebase
+    environment: dev
+    steps:
+      - uses: actions/checkout@v7
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.x'
+          cache: 'yarn'
+          cache-dependency-path: yarn.lock
+      - run: yarn install --immutable
+      - name: Deploy Functions
+        uses: ./.github/actions/deploy-functions
+        with:
+          project-id: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          gcp-sa-key: ${{ secrets.GCP_SA_KEY }}
+          simulate-deactivation: ${{ vars.SIMULATE_DEACTIVATION }}

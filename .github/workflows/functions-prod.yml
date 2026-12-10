@@ -1,0 +1,33 @@
+name: Deploy to Production Functions
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/firebase/functions/**'
+      - 'apps/firebase/firebase.json'
+      - '.github/workflows/functions-prod.yml'
+      - '.github/actions/deploy-functions/**'
+  workflow_dispatch:
+jobs:
+  deploy-prod-functions:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/firebase
+    environment: prod
+    steps:
+      - uses: actions/checkout@v7
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.x'
+          cache: 'yarn'
+          cache-dependency-path: yarn.lock
+      - run: yarn install --immutable
+      - name: Deploy Functions
+        uses: ./.github/actions/deploy-functions
+        with:
+          project-id: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          gcp-sa-key: ${{ secrets.GCP_SA_KEY }}
+          simulate-deactivation: ${{ vars.SIMULATE_DEACTIVATION }}
