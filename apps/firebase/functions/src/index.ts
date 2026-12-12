@@ -16,7 +16,7 @@ const billing = new CloudBillingClient()
 export const stopBilling = onMessagePublished<BudgetNotification>(
   {
     topic: 'billing-alerts',
-    region: 'asia-east1',
+    region: 'asia-east1', // TODO: Move to global options if more than one function here.
     serviceAccount: 'billing-kill-switch@'
   },
   async (event) => {
