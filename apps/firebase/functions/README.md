@@ -16,14 +16,16 @@ Budget amounts are in the billing account's currency (check Billing → Account 
 Do this before the first CI deploy to that project, so prod is ready before this merges to `main`. Run commands from `apps/firebase`, with `<alias>` = `dev` or `prod` and `<project>` = `zero-in-8211f` or `zero-in-prod`.
 
 1. Upgrade the project to Blaze.
-2. Create the topic and the runtime service account, and grant it Project Billing Manager on the project:
+2. Create the topic and the runtime service account, and give it the roles needed to unlink billing ([Disable billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#disable_billing_for_a_project)): Project Billing Manager and Browser on the project, and Billing Account Viewer on the billing account. This replaces the doc sample's Billing Account Administrator, which could change the whole billing account.
    ```sh
-   gcloud services enable cloudbilling.googleapis.com --project=<project>
+   gcloud services enable cloudbilling.googleapis.com pubsub.googleapis.com --project=<project>
    gcloud pubsub topics create billing-alerts --project=<project>
    gcloud iam service-accounts create billing-kill-switch --project=<project>
-   gcloud projects add-iam-policy-binding <project> \
-     --member=serviceAccount:billing-kill-switch@<project>.iam.gserviceaccount.com \
-     --role=roles/billing.projectManager
+   SA=serviceAccount:billing-kill-switch@<project>.iam.gserviceaccount.com
+   gcloud projects add-iam-policy-binding <project> --member=$SA --role=roles/billing.projectManager
+   gcloud projects add-iam-policy-binding <project> --member=$SA --role=roles/browser
+   gcloud billing projects describe <project>   # note billingAccountName: billingAccounts/<billing-account-id>
+   gcloud billing accounts add-iam-policy-binding <billing-account-id> --member=$SA --role=roles/billing.viewer
    ```
 3. Deploy once from your machine. This enables the needed APIs, grants service agent roles, and sets the container image cleanup policy (answer its prompt), so CI's non-interactive deploy doesn't need those permissions:
    ```sh
@@ -35,11 +37,15 @@ Do this before the first CI deploy to that project, so prod is ready before this
 
    If a CI deploy fails with a permission error, the error names the missing permission. Grant the role that contains it.
 
-5. Create a budget in the console (Billing → Budgets & alerts):
-   - Scope: this project only
-   - Amount: the cap at which billing is removed
-   - Email thresholds: 50%, 90%, 100% actual; 100% forecasted
-   - Manage notifications → connect the `billing-alerts` topic
+5. Create a budget and connect it to the topic ([Set up programmatic notifications](https://docs.cloud.google.com/billing/docs/how-to/budgets-programmatic-notifications)). You need Billing Account Administrator (or Costs Manager) on the billing account and Pub/Sub Admin on the project; as owner of both, you have them.
+   1. Billing → Budgets & alerts → choose the billing account → Create budget ([Create a budget](https://docs.cloud.google.com/billing/docs/how-to/budgets)):
+      - Time range: Monthly. Costs reset to 0 on the 1st (Pacific time).
+      - Scope, Projects: this project only
+      - Scope, Savings: keep the default (all selected), so the cap applies to real money after credits and discounts. Clear Promotions if spending free-trial or promotional credits should also count.
+      - Budget type: Specified amount. Amount: the cap at which billing is removed
+      - Email thresholds: 50%, 90%, 100% actual; 100% forecasted; send to billing admins and users
+   2. In the budget's Actions section, under Manage notifications, select **Connect a Pub/Sub topic to this budget**. Set Project to `<project>`, select the `billing-alerts` topic, and save.
+   3. Connecting lets Cloud Billing publish to the topic. Notifications that can't be delivered fail silently, so step 1 of the dev rehearsal or prod check is what proves this link works.
 6. Run the dev rehearsal or the prod check below.
 
 ## Dev rehearsal
