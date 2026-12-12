@@ -64,12 +64,13 @@ Check the logs at Firebase Console → Functions → `stopBilling` → Logs.
 Never publish an over-budget message to prod.
 
 1. Wait for the first real notification. Expect `No action necessary`.
-2. Confirm the runtime service account has Project Billing Manager:
+2. Confirm the runtime service account is allowed to remove billing, without removing it:
    ```sh
-   gcloud projects get-iam-policy zero-in-prod --flatten=bindings \
-     --filter="bindings.role:roles/billing.projectManager" --format="value(bindings.members)"
+   gcloud policy-troubleshoot iam //cloudresourcemanager.googleapis.com/projects/zero-in-prod \
+     --principal-email=billing-kill-switch@zero-in-prod.iam.gserviceaccount.com \
+     --permission=resourcemanager.projects.deleteBillingAssignment
    ```
-   Expect `serviceAccount:billing-kill-switch@zero-in-prod.iam.gserviceaccount.com` in the output.
+   Expect access to be granted. Console alternative: IAM → Troubleshoot access, with the same principal, resource, and permission.
 
 ## Recovery after it fires
 
