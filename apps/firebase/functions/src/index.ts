@@ -2,7 +2,7 @@
 // Removes billing from this project once the budget's cost exceeds its amount. See README.md before deploying.
 import { CloudBillingClient } from '@google-cloud/billing'
 import * as logger from 'firebase-functions/logger'
-import { defineBoolean, projectID } from 'firebase-functions/params'
+import { projectID } from 'firebase-functions/params'
 import { onMessagePublished } from 'firebase-functions/v2/pubsub'
 
 type BudgetNotification = {
@@ -10,7 +10,6 @@ type BudgetNotification = {
   budgetAmount: number
 }
 
-const simulateDeactivation = defineBoolean('SIMULATE_DEACTIVATION')
 const billing = new CloudBillingClient()
 
 export const stopBilling = onMessagePublished<BudgetNotification>(
@@ -29,11 +28,6 @@ export const stopBilling = onMessagePublished<BudgetNotification>(
     const projectName = `projects/${projectID.value()}`
     if (!(await isBillingEnabled(projectName))) {
       logger.info('Billing already disabled')
-      return
-    }
-
-    if (simulateDeactivation.value()) {
-      logger.warn(`Simulation: would disable billing. Cost ${costAmount} > budget ${budgetAmount}`)
       return
     }
 
