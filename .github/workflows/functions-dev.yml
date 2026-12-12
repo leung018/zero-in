@@ -29,4 +29,3 @@ jobs:
         with:
           project-id: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
           gcp-sa-key: ${{ secrets.GCP_SA_KEY }}
-          simulate-deactivation: ${{ vars.SIMULATE_DEACTIVATION }}
