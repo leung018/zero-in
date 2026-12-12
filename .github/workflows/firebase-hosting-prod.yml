@@ -6,6 +6,7 @@ on:
     paths:
       - 'apps/firebase/hosting/**'
       - '.github/workflows/firebase-hosting-prod.yml'
+  workflow_dispatch:
 permissions:
   checks: write
   contents: read
