@@ -11,16 +11,17 @@
 # the function source lives in src/index.ts and deploys with the Firebase CLI.
 # Prerequisites: the project is on Blaze, `yarn install` has run, and you're
 # logged in with `gcloud auth login` and `yarn firebase login`.
-# Run once per project (re-running creates a duplicate budget):
 #   apps/firebase/functions/setup.sh <project-id> <budget-amount> [ci-service-account-email]
-# Monitor the terminal output for any errors that might require you to repeat
-# one or more steps.
+# CHANGED: Stops at the first error. Safe to re-run after fixing it: existing
+# resources are kept.
+
+set -euo pipefail # ADDED
 
 # 1. Set User Parameters
 # CHANGED: Taken from arguments, since this runs for both dev and prod.
-PROJECT_ID="$1"
-BUDGET_AMOUNT="$2"         # In the billing account's currency
-CI_SERVICE_ACCOUNT="$3"    # ADDED: client_email of the GCP_SA_KEY secret; optional
+PROJECT_ID="${1:-}"
+BUDGET_AMOUNT="${2:-}"         # In the billing account's currency
+CI_SERVICE_ACCOUNT="${3:-}"    # ADDED: client_email of the GCP_SA_KEY secret; optional
 if [ -z "${PROJECT_ID}" ] || [ -z "${BUDGET_AMOUNT}" ]; then
   echo "Usage: $0 <project-id> <budget-amount> [ci-service-account-email]" >&2
   exit 1
@@ -46,12 +47,16 @@ gcloud services enable billingbudgets.googleapis.com \
     --project="${PROJECT_ID}"
 
 # 3. Create Pub/Sub Topic
-gcloud pubsub topics create "${TOPIC_ID}" --project="${PROJECT_ID}"
+# CHANGED: Skipped if it exists.
+gcloud pubsub topics describe "${TOPIC_ID}" --project="${PROJECT_ID}" >/dev/null 2>&1 ||
+  gcloud pubsub topics create "${TOPIC_ID}" --project="${PROJECT_ID}"
 
 # 4. CHANGED: Create the function's own service account, instead of writing the
 # source files (they're in this repo). src/index.ts runs the function as it.
+# Skipped if it exists.
 SERVICE_ACCOUNT="billing-kill-switch@${PROJECT_ID}.iam.gserviceaccount.com"
-gcloud iam service-accounts create billing-kill-switch --project="${PROJECT_ID}"
+gcloud iam service-accounts describe "${SERVICE_ACCOUNT}" --project="${PROJECT_ID}" >/dev/null 2>&1 ||
+  gcloud iam service-accounts create billing-kill-switch --project="${PROJECT_ID}"
 
 # 5. Deploy the Cloud Run Function
 # CHANGED: Deploy with the Firebase CLI. The first deploy may ask for a
@@ -60,7 +65,19 @@ gcloud iam service-accounts create billing-kill-switch --project="${PROJECT_ID}"
 
 # 6. Configure Service Account Permissions
 # CHANGED: Check the deployed function runs as the account from step 4.
-echo "Function runs as: $(gcloud functions describe stopBilling --region="${REGION}" --format="value(serviceConfig.serviceAccountEmail)" --project="${PROJECT_ID}")"
+RUNTIME_SERVICE_ACCOUNT=$(gcloud functions describe stopBilling --region="${REGION}" --format="value(serviceConfig.serviceAccountEmail)" --project="${PROJECT_ID}")
+if [ "${RUNTIME_SERVICE_ACCOUNT}" != "${SERVICE_ACCOUNT}" ]; then
+  echo "stopBilling runs as ${RUNTIME_SERVICE_ACCOUNT}, expected ${SERVICE_ACCOUNT}. Check serviceAccount in src/index.ts." >&2
+  exit 1
+fi
+
+# ADDED: The Firebase CLI also makes the runtime account the trigger's identity,
+# but grants Cloud Run Invoker only to the default compute account. Without
+# this, Pub/Sub can't deliver budget notifications to the function.
+gcloud functions add-invoker-policy-binding stopBilling \
+    --region="${REGION}" \
+    --member="serviceAccount:${SERVICE_ACCOUNT}" \
+    --project="${PROJECT_ID}"
 
 # CHANGED: Instead of Billing Account Administrator (which can change the whole
 # billing account), grant only what unlinking billing from this project needs:
@@ -81,17 +98,24 @@ gcloud billing accounts add-iam-policy-binding "${BILLING_ACCOUNT_ID}" \
 # CHANGED: Threshold percents are 1.0-based (1.0 = 100%); the doc's percent=100
 # means 10000%. These thresholds only drive emails; Pub/Sub messages are sent
 # several times a day regardless.
-gcloud billing budgets create \
-    --billing-account="${BILLING_ACCOUNT_ID}" \
-    --display-name="Budget for ${PROJECT_ID}" \
-    --budget-amount="${BUDGET_AMOUNT}" \
-    --calendar-period=month \
-    --filter-projects="projects/${PROJECT_ID}" \
-    --threshold-rule=percent=0.5 \
-    --threshold-rule=percent=0.9 \
-    --threshold-rule=percent=1.0 \
-    --threshold-rule=percent=1.0,basis=forecasted-spend \
-    --notifications-rule-pubsub-topic="projects/${PROJECT_ID}/topics/${TOPIC_ID}"
+# CHANGED: Skipped if a budget with this display name exists.
+BUDGET_NAME="Budget for ${PROJECT_ID}"
+EXISTING_BUDGET=$(gcloud billing budgets list --billing-account="${BILLING_ACCOUNT_ID}" --filter="displayName='${BUDGET_NAME}'" --format="value(name)")
+if [ -n "${EXISTING_BUDGET}" ]; then
+  echo "Skipped budget: '${BUDGET_NAME}' already exists. Change its amount in the console if needed."
+else
+  gcloud billing budgets create \
+      --billing-account="${BILLING_ACCOUNT_ID}" \
+      --display-name="${BUDGET_NAME}" \
+      --budget-amount="${BUDGET_AMOUNT}" \
+      --calendar-period=month \
+      --filter-projects="projects/${PROJECT_ID}" \
+      --threshold-rule=percent=0.5 \
+      --threshold-rule=percent=0.9 \
+      --threshold-rule=percent=1.0 \
+      --threshold-rule=percent=1.0,basis=forecasted-spend \
+      --notifications-rule-pubsub-topic="projects/${PROJECT_ID}/topics/${TOPIC_ID}"
+fi
 
 # 8. ADDED: Allow CI (functions-dev.yml / functions-prod.yml) to deploy the function.
 if [ -n "${CI_SERVICE_ACCOUNT}" ]; then
