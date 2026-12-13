@@ -1,33 +1,38 @@
-
 #!/bin/bash
 
 # This script combines all the steps from the following documentation so they
 # can be executed in a single command:
 # https://docs.cloud.google.com/billing/docs/how-to/disable-billing-with-notifications#functions_cap_billing_dependencies-nodejs
+#
+# CHANGED: Adapted for this repo. Each change from the doc's script is marked
+# CHANGED or ADDED; compare with commit 392cbdcd (the unmodified copy).
 
-# Step-by-step instructions:
-# A) Edit the parameters under step 1 (Set User Parameters) below and then
-#    copy the contents of this file to your clipboard.
-# B) Open Cloud Shell (or any bash terminal with gcloud installed) via the 
-#    terminal icon in the top right of http://console.cloud.google.com
-# C) Paste the contents into a new Bash file which you can do with the 
-#    following commands:
-#    type "vi ./billing_caps.sh" to create a new file and open it for editing
-#    press 'i' to enter insert mode
-#    paste the contents of this file into the terminal (right-click + "paste")
-#    press 'ESC' to exit insert mode
-#    type ":wq" to save and exit
-#    type "chmod +x billing_caps.sh" to make the script executable
-# C) Execute the script with the command "./billing_caps.sh"
-# D) Monitor the terminal output for any errors that might require you to 
-#    repeat one or more of the above steps. If no errors occur then you're done!
+# CHANGED: Run locally from the repo instead of pasting into Cloud Shell, because
+# the function source lives in src/index.ts and deploys with the Firebase CLI.
+# Prerequisites: the project is on Blaze, `yarn install` has run, and you're
+# logged in with `gcloud auth login` and `yarn firebase login`.
+# Run once per project (re-running creates a duplicate budget):
+#   apps/firebase/functions/setup.sh <project-id> <budget-amount> [ci-service-account-email]
+# Monitor the terminal output for any errors that might require you to repeat
+# one or more steps.
 
 # 1. Set User Parameters
-PROJECT_ID="your-project-id"
-REGION="us-central1"
-TOPIC_ID="billing-alerts-topic"
-BILLING_ACCOUNT_ID="your-billing-account-id"
-BUDGET_AMOUNT="100" # Example: $100
+# CHANGED: Taken from arguments, since this runs for both dev and prod.
+PROJECT_ID="$1"
+BUDGET_AMOUNT="$2"         # In the billing account's currency
+CI_SERVICE_ACCOUNT="$3"    # ADDED: client_email of the GCP_SA_KEY secret; optional
+if [ -z "${PROJECT_ID}" ] || [ -z "${BUDGET_AMOUNT}" ]; then
+  echo "Usage: $0 <project-id> <budget-amount> [ci-service-account-email]" >&2
+  exit 1
+fi
+REGION="asia-east1"         # CHANGED: must match `region` in src/index.ts
+TOPIC_ID="billing-alerts"   # CHANGED: must match `topic` in src/index.ts
+# CHANGED: Read from the project instead of typing it in.
+BILLING_ACCOUNT_ID=$(gcloud billing projects describe "${PROJECT_ID}" --format="value(billingAccountName)" | sed 's|billingAccounts/||')
+if [ -z "${BILLING_ACCOUNT_ID}" ]; then
+  echo "No billing account linked to ${PROJECT_ID}. Upgrade it to Blaze first." >&2
+  exit 1
+fi
 
 # 2. Enable Required APIs
 gcloud services enable billingbudgets.googleapis.com \
@@ -43,123 +48,65 @@ gcloud services enable billingbudgets.googleapis.com \
 # 3. Create Pub/Sub Topic
 gcloud pubsub topics create "${TOPIC_ID}" --project="${PROJECT_ID}"
 
-# 4. Create Source Files for the Function
-mkdir -p billing_function
-cat <<'EOF' > billing_function/package.json
-{
-  "name": "cloud-functions-billing",
-  "private": "true",
-  "version": "0.0.1",
-  "description": "Examples of integrating Cloud Functions with billing",
-  "main": "index.js",
-  "engines": {
-    "node": ">=18.0.0"
-  },
-  "author": "Ace Nassri ",
-  "license": "Apache-2.0",
-  "dependencies": {
-    "@google-cloud/billing": "^4.0.0"
-  },
-  "devDependencies": {
-    "@google-cloud/functions-framework": "^3.0.0",
-    "c8": "^10.0.0",
-    "gaxios": "^6.0.0",
-    "mocha": "^10.0.0",
-    "promise-retry": "^2.0.0",
-    "proxyquire": "^2.1.0",
-    "sinon": "^18.0.0",
-    "wait-port": "^1.0.4"
-  }
-}
-EOF
-
-cat <<'EOF' > billing_function/index.js
-const {CloudBillingClient} = require('@google-cloud/billing');
-
-const PROJECT_ID = process.env.GOOGLE_CLOUD_PROJECT;
-const PROJECT_NAME = `projects/${PROJECT_ID}`;
-const billing = new CloudBillingClient();
-
-exports.stopBilling = async pubsubEvent => {
-  const pubsubData = JSON.parse(
-    Buffer.from(pubsubEvent.data, 'base64').toString()
-  );
-  if (pubsubData.costAmount <= pubsubData.budgetAmount) {
-    return `No action necessary. (Current cost: ${pubsubData.costAmount})`;
-  }
-
-  if (!PROJECT_ID) {
-    return 'No project specified';
-  }
-
-  const billingEnabled = await _isBillingEnabled(PROJECT_NAME);
-  if (billingEnabled) {
-    return _disableBillingForProject(PROJECT_NAME);
-  } else {
-    return 'Billing already disabled';
-  }
-};
-
-/**
- * Determine whether billing is enabled for a project
- * @param {string} projectName Name of project to check if billing is enabled
- * @return {bool} Whether project has billing enabled or not
- */
-const _isBillingEnabled = async projectName => {
-  try {
-    const [res] = await billing.getProjectBillingInfo({name: projectName});
-    return res.billingEnabled;
-  } catch (e) {
-    console.log(
-      'Unable to determine if billing is enabled on specified project, assuming billing is enabled'
-    );
-    return true;
-  }
-};
-
-/**
- * Disable billing for a project by removing its billing account
- * @param {string} projectName Name of project disable billing on
- * @return {string} Text containing response from disabling billing
- */
-const _disableBillingForProject = async projectName => {
-  const [res] = await billing.updateProjectBillingInfo({
-    name: projectName,
-    resource: {billingAccountName: ''}, // Disable billing
-  });
-  return `Billing disabled: ${JSON.stringify(res)}`;
-};
-EOF
+# 4. CHANGED: Create the function's own service account, instead of writing the
+# source files (they're in this repo). src/index.ts runs the function as it.
+SERVICE_ACCOUNT="billing-kill-switch@${PROJECT_ID}.iam.gserviceaccount.com"
+gcloud iam service-accounts create billing-kill-switch --project="${PROJECT_ID}"
 
 # 5. Deploy the Cloud Run Function
-# This uses the Gen 2 runtime as suggested by current standards
-gcloud functions deploy stop-billing-function \
-    --gen2 \
-    --runtime=nodejs24 \
-    --region="${REGION}" \
-    --trigger-topic="${TOPIC_ID}" \
-    --entry-point=stopBilling \
-    --set-env-vars GOOGLE_CLOUD_PROJECT="${PROJECT_ID}" \
-    --source=./billing_function \
-    --project="${PROJECT_ID}"
+# CHANGED: Deploy with the Firebase CLI. The first deploy may ask for a
+# container image cleanup policy; accept it so later CI deploys don't need to.
+(cd "$(dirname "$0")/.." && yarn firebase deploy --only functions --project "${PROJECT_ID}")
 
 # 6. Configure Service Account Permissions
-# Get the service account associated with the function
-SERVICE_ACCOUNT=$(gcloud functions describe stop-billing-function --region="${REGION}" --format="value(serviceConfig.serviceAccountEmail)" --project="${PROJECT_ID}")
+# CHANGED: Check the deployed function runs as the account from step 4.
+echo "Function runs as: $(gcloud functions describe stopBilling --region="${REGION}" --format="value(serviceConfig.serviceAccountEmail)" --project="${PROJECT_ID}")"
 
-# Grant the service account the "Billing Account Administrator" role on the
-# billing account.
-# Note: You must have 'Billing Account Administrator' rights to run this
+# CHANGED: Instead of Billing Account Administrator (which can change the whole
+# billing account), grant only what unlinking billing from this project needs:
+# https://docs.cloud.google.com/billing/docs/how-to/modify-project#disable_billing_for_a_project
+gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+    --member="serviceAccount:${SERVICE_ACCOUNT}" \
+    --role="roles/billing.projectManager"
+gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+    --member="serviceAccount:${SERVICE_ACCOUNT}" \
+    --role="roles/browser"
 gcloud billing accounts add-iam-policy-binding "${BILLING_ACCOUNT_ID}" \
     --member="serviceAccount:${SERVICE_ACCOUNT}" \
-    --role="roles/billing.admin"
+    --role="roles/billing.viewer"
 
 # 7. Create the Budget and Link to Topic
+# CHANGED: --filter-projects scopes the budget to this project. Without it the
+# budget counts every project on the billing account (dev and prod together).
+# CHANGED: Threshold percents are 1.0-based (1.0 = 100%); the doc's percent=100
+# means 10000%. These thresholds only drive emails; Pub/Sub messages are sent
+# several times a day regardless.
 gcloud billing budgets create \
     --billing-account="${BILLING_ACCOUNT_ID}" \
     --display-name="Budget for ${PROJECT_ID}" \
     --budget-amount="${BUDGET_AMOUNT}" \
-    --threshold-rule=percent=100 \
+    --calendar-period=month \
+    --filter-projects="projects/${PROJECT_ID}" \
+    --threshold-rule=percent=0.5 \
+    --threshold-rule=percent=0.9 \
+    --threshold-rule=percent=1.0 \
+    --threshold-rule=percent=1.0,basis=forecasted-spend \
     --notifications-rule-pubsub-topic="projects/${PROJECT_ID}/topics/${TOPIC_ID}"
+
+# 8. ADDED: Allow CI (functions-dev.yml / functions-prod.yml) to deploy the function.
+if [ -n "${CI_SERVICE_ACCOUNT}" ]; then
+  PROJECT_NUMBER=$(gcloud projects describe "${PROJECT_ID}" --format="value(projectNumber)")
+  gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+      --member="serviceAccount:${CI_SERVICE_ACCOUNT}" \
+      --role="roles/cloudfunctions.developer"
+  for ACT_AS in "${SERVICE_ACCOUNT}" "${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"; do
+    gcloud iam service-accounts add-iam-policy-binding "${ACT_AS}" \
+        --member="serviceAccount:${CI_SERVICE_ACCOUNT}" \
+        --role="roles/iam.serviceAccountUser" \
+        --project="${PROJECT_ID}"
+  done
+else
+  echo "Skipped CI permissions: no CI service account given."
+fi
 
 echo "Setup complete. Billing will be disabled if costs exceed ${BUDGET_AMOUNT}."
