@@ -25,7 +25,7 @@ Do this before the first CI deploy to that project, so prod is ready before this
 
    - `<budget-amount>`: the cap, in the billing account's currency.
    - `<ci-service-account-email>`: `client_email` in the `GCP_SA_KEY` secret of that GitHub environment. If a CI deploy later fails with a permission error, the error names the missing permission.
-   - Run it once per project; re-running creates a duplicate budget.
+   - It stops at the first error. Fix the cause and re-run it; existing resources (including the budget) are kept.
 
 4. Run the dev rehearsal or the prod check below.
 
