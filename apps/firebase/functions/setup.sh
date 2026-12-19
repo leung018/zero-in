@@ -99,13 +99,17 @@ gcloud billing accounts add-iam-policy-binding "${BILLING_ACCOUNT_ID}" \
 # means 10000%. These thresholds only drive emails; Pub/Sub messages are sent
 # several times a day regardless.
 # CHANGED: Skipped if a budget with this display name exists.
+# ADDED: --billing-project bills the Budgets API calls to this project (where
+# step 2 enabled it). Without it, gcloud uses its own project, where the API is
+# disabled (SERVICE_DISABLED).
 BUDGET_NAME="Budget for ${PROJECT_ID}"
-EXISTING_BUDGET=$(gcloud billing budgets list --billing-account="${BILLING_ACCOUNT_ID}" --filter="displayName='${BUDGET_NAME}'" --format="value(name)")
+EXISTING_BUDGET=$(gcloud billing budgets list --billing-account="${BILLING_ACCOUNT_ID}" --billing-project="${PROJECT_ID}" --filter="displayName='${BUDGET_NAME}'" --format="value(name)")
 if [ -n "${EXISTING_BUDGET}" ]; then
   echo "Skipped budget: '${BUDGET_NAME}' already exists. Change its amount in the console if needed."
 else
   gcloud billing budgets create \
       --billing-account="${BILLING_ACCOUNT_ID}" \
+      --billing-project="${PROJECT_ID}" \
       --display-name="${BUDGET_NAME}" \
       --budget-amount="${BUDGET_AMOUNT}" \
       --calendar-period=month \
