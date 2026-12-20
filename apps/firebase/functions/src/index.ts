@@ -19,6 +19,10 @@ export const stopBilling = onMessagePublished<BudgetNotification>(
     serviceAccount: 'billing-kill-switch@'
   },
   async (event) => {
+    logger.info('Budget notification', {
+      data: event.data.message.json,
+      attributes: event.data.message.attributes
+    })
     const { costAmount, budgetAmount } = event.data.message.json
     if (costAmount <= budgetAmount) {
       logger.info(`No action necessary. (Current cost: ${costAmount})`)
