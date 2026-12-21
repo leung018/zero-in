@@ -127,7 +127,14 @@ if [ -n "${CI_SERVICE_ACCOUNT}" ]; then
   gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
       --member="serviceAccount:${CI_SERVICE_ACCOUNT}" \
       --role="roles/cloudfunctions.developer"
-  for ACT_AS in "${SERVICE_ACCOUNT}" "${PROJECT_NUMBER}-compute@developer.gserviceaccount.com"; do
+  ACT_AS_ACCOUNTS=("${SERVICE_ACCOUNT}" "${PROJECT_NUMBER}-compute@developer.gserviceaccount.com")
+  # The Firebase CLI also checks actAs on the App Engine default account, if the
+  # project has one (older projects do).
+  APP_ENGINE_SERVICE_ACCOUNT="${PROJECT_ID}@appspot.gserviceaccount.com"
+  if gcloud iam service-accounts describe "${APP_ENGINE_SERVICE_ACCOUNT}" --project="${PROJECT_ID}" >/dev/null 2>&1; then
+    ACT_AS_ACCOUNTS+=("${APP_ENGINE_SERVICE_ACCOUNT}")
+  fi
+  for ACT_AS in "${ACT_AS_ACCOUNTS[@]}"; do
     gcloud iam service-accounts add-iam-policy-binding "${ACT_AS}" \
         --member="serviceAccount:${CI_SERVICE_ACCOUNT}" \
         --role="roles/iam.serviceAccountUser" \
