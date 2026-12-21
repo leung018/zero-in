@@ -127,6 +127,18 @@ if [ -n "${CI_SERVICE_ACCOUNT}" ]; then
   gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
       --member="serviceAccount:${CI_SERVICE_ACCOUNT}" \
       --role="roles/cloudfunctions.developer"
+  # The Firebase CLI reads the project's Firebase config (firebase.projects.get).
+  # Granted through a custom role because the predefined ones that include it
+  # (Firebase Viewer, Firebase Develop Viewer) can also read Firestore data and
+  # Auth users. Skipped if the role exists.
+  CI_ROLE_ID="firebaseProjectReader"
+  gcloud iam roles describe "${CI_ROLE_ID}" --project="${PROJECT_ID}" >/dev/null 2>&1 ||
+    gcloud iam roles create "${CI_ROLE_ID}" --project="${PROJECT_ID}" \
+        --title="Firebase Project Reader" \
+        --permissions=firebase.projects.get
+  gcloud projects add-iam-policy-binding "${PROJECT_ID}" \
+      --member="serviceAccount:${CI_SERVICE_ACCOUNT}" \
+      --role="projects/${PROJECT_ID}/roles/${CI_ROLE_ID}"
   ACT_AS_ACCOUNTS=("${SERVICE_ACCOUNT}" "${PROJECT_NUMBER}-compute@developer.gserviceaccount.com")
   # The Firebase CLI also checks actAs on the App Engine default account, if the
   # project has one (older projects do).
