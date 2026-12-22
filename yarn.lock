@@ -7535,7 +7535,7 @@ __metadata:
   dependencies:
     "@google-cloud/billing": "npm:^6.3.0"
     firebase-admin: "npm:^14.6.0"
-    firebase-functions: "npm:^7.4.0"
+    firebase-functions: "npm:^7.4.1"
     typescript: "npm:^5.9.3"
   languageName: unknown
   linkType: soft
@@ -12286,9 +12286,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"firebase-functions@npm:^7.4.0":
-  version: 7.4.0
-  resolution: "firebase-functions@npm:7.4.0"
+"firebase-functions@npm:^7.4.1":
+  version: 7.4.1
+  resolution: "firebase-functions@npm:7.4.1"
   dependencies:
     "@types/cors": "npm:^2.8.5"
     "@types/express": "npm:^5.0.0"
@@ -12309,7 +12309,7 @@ __metadata:
       optional: true
   bin:
     firebase-functions: lib/bin/firebase-functions.js
-  checksum: 10c0/08264d33cb8e0574c79036505968371672ea2be2d08bd256d20ac332f38f72ba6a12f380b0292c41af141841f75237199475ce6da90f940043c0cbe6321a8a63
+  checksum: 10c0/ceca2efebd94b7d624e61475ecd7d5fcf0b318189e32e514821d098203de41c523e12735f4116d0d768e26555392d6771d1475dc8d2d9a4366255d14d8890021
   languageName: node
   linkType: hard
 
