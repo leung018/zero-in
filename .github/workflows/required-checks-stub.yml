@@ -31,3 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: exit 0
+  functions-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 0
