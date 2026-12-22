@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - 'apps/firebase/functions/**'
-      - 'yarn.lock'
       - '.github/workflows/functions-ci.yml'
 defaults:
   run:
