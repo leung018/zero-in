@@ -1,0 +1,26 @@
+name: Functions Continuous Integration
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'apps/firebase/functions/**'
+      - '.github/workflows/functions-ci.yml'
+defaults:
+  run:
+    working-directory: apps/firebase/functions
+jobs:
+  functions-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.x'
+          cache: 'yarn'
+          cache-dependency-path: yarn.lock
+      - run: yarn install --immutable
+      - name: Type Check
+        run: yarn type-check
