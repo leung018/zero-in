@@ -7524,7 +7524,7 @@ __metadata:
     "@firebase/rules-unit-testing": "npm:^5.0.2"
     firebase: "npm:^12.11.0"
     firebase-tools: "npm:^15.19.0"
-    vite: "npm:^8.2.6"
+    vite: "npm:^8.3.7"
     vitest: "npm:^5.0.0"
   languageName: unknown
   linkType: soft
@@ -18143,7 +18143,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postcss@npm:^8.5.26":
+"postcss@npm:^8.5.32":
   version: 8.5.35
   resolution: "postcss@npm:8.5.35"
   dependencies:
@@ -21963,19 +21963,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"vite@npm:^8.2.6":
-  version: 8.2.6
-  resolution: "vite@npm:8.2.6"
+"vite@npm:^8.3.7":
+  version: 8.3.7
+  resolution: "vite@npm:8.3.7"
   dependencies:
     fsevents: "npm:~2.3.3"
     lightningcss: "npm:^1.33.0"
-    picomatch: "npm:^4.0.5"
-    postcss: "npm:^8.5.26"
+    picomatch: "npm:^4.0.7"
+    postcss: "npm:^8.5.32"
     rolldown: "npm:~1.2.18"
     tinyglobby: "npm:^0.2.17"
   peerDependencies:
     "@types/node": ^20.19.0 || >=22.12.0
-    "@vitejs/devtools": ^0.4.0 || ^0.5.0
+    "@vitejs/devtools": ^0.7.1 || ^0.8.0
     esbuild: ^0.27.0 || ^0.28.0
     jiti: ">=1.21.0"
     less: ^4.0.0
@@ -22016,7 +22016,7 @@ __metadata:
       optional: true
   bin:
     vite: bin/vite.js
-  checksum: 10c0/aff6139551b103efc5e7f4a0cf69c5285c3e1d78a1672462fdd7b6112a95f8cdf75d841f0f79d363feff89fe3d70a4b7def272ec051e49dd7cd722d6ead05fda
+  checksum: 10c0/5433e9c0120edd79479e02d943bcde19ecd74be4c6e8e220bdb120693229425858620d07665baa4adafbcc3d1096a70c86ef179653fa310d777aaed8f6fe74cf
   languageName: node
   linkType: hard
 
