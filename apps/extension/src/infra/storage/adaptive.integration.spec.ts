@@ -1,11 +1,12 @@
 import { FakeRemoteStorage } from '@zero-in/shared/infra/storage/fake'
+import { StorageKey } from '@zero-in/shared/infra/storage/key'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { signInAndGetFirestoreAppStorage } from '../../test-utils/firestore'
 import { FirebaseServices } from '../firebase/services'
 import { AdaptiveAppStorageProvider } from './adaptive'
 
 describe('AdaptiveStorageProvider', async () => {
-  const TEST_KEY = 'testKey'
+  const TEST_KEY: StorageKey = 'timerConfig'
   const testData = {
     name: 'test'
   }
