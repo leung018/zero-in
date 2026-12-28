@@ -24,8 +24,8 @@ describe('AdaptiveStorageProvider', async () => {
     const data = await provider.get(TEST_KEY)
     expect(data).toStrictEqual(testData)
 
-    await firestoreStorage.get(TEST_KEY)
-    expect(data).toStrictEqual(testData)
+    const firestoreData = await firestoreStorage.get(TEST_KEY)
+    expect(firestoreData).toStrictEqual(testData)
   })
 
   it('should use unauthenticatedStorage if user is not authenticated', async () => {
