@@ -9,3 +9,9 @@ export async function signInAndGetFirestoreAppStorage() {
   await globalThis.signInWithTestCredential()
   return FirebaseServices.getFirestoreAppStorage()
 }
+
+export async function signInAndGetFirestoreTokenStorage() {
+  // @ts-expect-error Exposed method
+  await globalThis.signInWithTestCredential()
+  return FirebaseServices.getFirestoreTokenStorage()
+}
