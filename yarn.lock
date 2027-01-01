@@ -7567,7 +7567,7 @@ __metadata:
     expo-build-properties: "npm:~56.0.27"
     expo-constants: "npm:~56.0.27"
     expo-crypto: "npm:~56.0.5"
-    expo-doctor: "npm:^1.17.14"
+    expo-doctor: "npm:^1.21.9"
     expo-font: "npm:~56.0.7"
     expo-haptics: "npm:~56.0.3"
     expo-image: "npm:~56.0.13"
@@ -11537,12 +11537,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"expo-doctor@npm:^1.17.14":
-  version: 1.17.14
-  resolution: "expo-doctor@npm:1.17.14"
+"expo-doctor@npm:^1.21.9":
+  version: 1.21.9
+  resolution: "expo-doctor@npm:1.21.9"
   bin:
-    expo-doctor: build/index.js
-  checksum: 10c0/f7fb8a6c1efce2a032babad493d875c7af3d396beb7f805b18d90bdf693e82a16f7c3aacccd6e91114869f4d6a899ea979062bf8e6375f0c4bf66056548efe11
+    expo-doctor: ./bin/expo-doctor.js
+  checksum: 10c0/0109ab5f2d953b59a541b61ba4cf6b69178ac3f8c6c744c27821766f867563d8eee7da8afcdd99270b3b98e1e963ddf7c09edd484137846ef0f31c44ce929b33
   languageName: node
   linkType: hard
 
