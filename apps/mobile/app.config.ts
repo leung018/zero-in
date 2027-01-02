@@ -3,6 +3,12 @@ import 'tsx/cjs'
 
 const IS_DEV = process.env.APP_VARIANT === 'development'
 
+// TODO: Revert this commit when upgrading to expo sdk 59+, then check the Android build still passes
+// firebase-auth in RNFB v27+ ships Kotlin 2.4 metadata, which needs a compiler >= 2.3 to read.
+// RNFB recommends >= 2.4.0 (https://rnfirebase.io/migrating-to-v27), but 2.3.20 is the latest
+// that Expo SDK 56 supports (its pika compiler plugin is published per Kotlin version).
+const KOTLIN_VERSION = '2.3.20'
+
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: IS_DEV ? 'Zero In (Dev)' : 'Zero In',
@@ -80,10 +86,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         },
         android: {
           targetSdkVersion: 36,
-          minSdkVersion: 29
+          minSdkVersion: 29,
+          kotlinVersion: KOTLIN_VERSION
         }
       }
     ],
+    ['./plugins/withKotlinGradlePlugin.ts', { version: KOTLIN_VERSION }],
     ['./plugins/withGIDClientID.ts'],
     '@react-native-community/datetimepicker',
     'expo-font',
