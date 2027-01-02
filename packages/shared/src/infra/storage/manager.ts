@@ -55,7 +55,7 @@ export class StorageManager<S> {
     })
   }
 
-  constructor({
+  private constructor({
     storage,
     key,
     migrators,

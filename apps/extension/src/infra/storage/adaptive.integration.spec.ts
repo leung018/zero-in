@@ -1,11 +1,12 @@
 import { FakeRemoteStorage } from '@zero-in/shared/infra/storage/fake'
+import { StorageKey } from '@zero-in/shared/infra/storage/key'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { signInAndGetFirestoreAppStorage } from '../../test-utils/firestore'
 import { FirebaseServices } from '../firebase/services'
 import { AdaptiveAppStorageProvider } from './adaptive'
 
 describe('AdaptiveStorageProvider', async () => {
-  const TEST_KEY = 'testKey'
+  const TEST_KEY: StorageKey = 'timerConfig'
   const testData = {
     name: 'test'
   }
@@ -23,8 +24,8 @@ describe('AdaptiveStorageProvider', async () => {
     const data = await provider.get(TEST_KEY)
     expect(data).toStrictEqual(testData)
 
-    await firestoreStorage.get(TEST_KEY)
-    expect(data).toStrictEqual(testData)
+    const firestoreData = await firestoreStorage.get(TEST_KEY)
+    expect(firestoreData).toStrictEqual(testData)
   })
 
   it('should use unauthenticatedStorage if user is not authenticated', async () => {

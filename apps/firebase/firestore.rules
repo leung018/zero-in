@@ -3,11 +3,36 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid} {
+      function isOwner() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function canWrite() {
+        return isOwner() && !exists(/databases/$(database)/documents/deletedUsers/$(uid));
+      }
+
       match /{document=**} {
-        allow read: if request.auth != null && request.auth.uid == uid;
-        allow delete: if request.auth != null && request.auth.uid == uid;
-        allow create, update: if request.auth != null && request.auth.uid == uid
-          && !exists(/databases/$(database)/documents/deletedUsers/$(uid));
+        allow read, delete: if isOwner();
+      }
+
+      // Keep in sync with StorageKey in packages/shared/src/infra/storage/key.ts
+      // (except featureFlags, which is only stored locally).
+      match /application/{key} {
+        allow create, update: if canWrite() && key in [
+          'timerConfig',
+          'weeklySchedules',
+          'focusSessionRecords',
+          'browsingRules',
+          'dailyCutoffTime',
+          'notificationSetting',
+          'blockingTimerIntegration',
+          'timerState',
+          'importRecord'
+        ];
+      }
+
+      match /pushTokens/{token} {
+        allow create, update: if canWrite();
       }
     }
 

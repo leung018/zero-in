@@ -60,21 +60,27 @@ describe('Firestore security rules', () => {
   it('should allows a user to write to their own document', async () => {
     const aliceDb = testEnv.authenticatedContext('alice').firestore()
 
-    let ref = doc(aliceDb, 'users/alice')
-    await assertSucceeds(setDoc(ref, { name: 'Alice' }))
+    let ref = doc(aliceDb, 'users/alice/application/timerState')
+    await assertSucceeds(setDoc(ref, { remaining: 1 }))
 
-    ref = doc(aliceDb, 'users/alice/profile/info')
-    await assertSucceeds(setDoc(ref, { age: '90' }))
+    ref = doc(aliceDb, 'users/alice/pushTokens/ExponentPushToken[abc]')
+    await assertSucceeds(setDoc(ref, { platform: 'ios' }))
+  })
+
+  it('should deny a user from writing an unknown key in their application collection', async () => {
+    const aliceDb = testEnv.authenticatedContext('alice').firestore()
+
+    await assertFails(setDoc(doc(aliceDb, 'users/alice/application/unknownKey'), { value: 1 }))
   })
 
   it("should denies a user from writing another user's document", async () => {
     const bobDb = testEnv.authenticatedContext('bob').firestore()
 
-    let ref = doc(bobDb, 'users/alice')
-    await assertFails(setDoc(ref, { name: 'My Wife Alice' }))
+    let ref = doc(bobDb, 'users/alice/application/timerState')
+    await assertFails(setDoc(ref, { remaining: 1 }))
 
-    ref = doc(bobDb, 'users/alice/profile/info')
-    await assertFails(setDoc(ref, { age: '15' }))
+    ref = doc(bobDb, 'users/alice/pushTokens/ExponentPushToken[abc]')
+    await assertFails(setDoc(ref, { platform: 'ios' }))
   })
 
   it("should denies a user from deleting other user's document", async () => {
@@ -125,8 +131,10 @@ describe('Deletion marker rules', () => {
     await createDeletionMarker('erin')
     const erinDb = testEnv.authenticatedContext('erin').firestore()
 
-    await assertFails(setDoc(doc(erinDb, 'users/erin'), { name: 'Erin' }))
     await assertFails(setDoc(doc(erinDb, 'users/erin/application/timerState'), { remaining: 1 }))
+    await assertFails(
+      setDoc(doc(erinDb, 'users/erin/pushTokens/ExponentPushToken[abc]'), { platform: 'ios' })
+    )
   })
 
   it('should allow a user to delete their own data after their deletion marker exists', async () => {

@@ -4,6 +4,7 @@ on:
     paths:
       - 'apps/firebase/firestore.**'
       - 'apps/firebase/firestore-tests/**'
+      - 'apps/firebase/firebase.json'
       - '.github/workflows/firestore-dev.yml'
       - '.github/actions/deploy-firestore-rules/**'
   workflow_dispatch:
@@ -29,6 +30,9 @@ jobs:
           cache-dependency-path: yarn.lock
       - run: yarn install --immutable
       - run: yarn test-firestore
+      - name: Extension Integration Tests
+        run: yarn test:integration
+        working-directory: apps/extension
       - name: Deploy Firestore Rules
         uses: ./.github/actions/deploy-firestore-rules
         with:
